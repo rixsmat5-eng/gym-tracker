@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#101827">
+<title>متابعة اشتراك الجيم</title>
+<style>
+:root{color-scheme:dark;--bg:#101827;--card:#1b293b;--muted:#aab8ca;--green:#35c98a;--blue:#6ca8ff;--line:#314258}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:linear-gradient(145deg,#101827,#17283b);font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:#f5f8fc;padding:24px 16px}
+main{max-width:620px;margin:auto}
+header{text-align:center;margin:10px 0 24px}
+h1{font-size:clamp(25px,6vw,34px);margin:0 0 8px}
+.sub{color:var(--muted);margin:0}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px}
+.label{color:var(--muted);font-size:14px}
+.num{font-size:clamp(32px,8vw,44px);font-weight:800;margin-top:4px;line-height:1.25}
+.green{color:var(--green)} .blue{color:var(--blue)}
+.progress-card{margin-top:14px}
+.track{height:11px;background:#304057;border-radius:99px;overflow:hidden;margin-top:12px}
+.fill{height:100%;width:0;background:var(--green);border-radius:99px;transition:width .2s}
+.actions{display:grid;gap:11px;margin-top:18px}
+button{border:0;border-radius:14px;padding:16px;font-size:17px;font-weight:750;color:#08131e;cursor:pointer}
+button:disabled{opacity:.4;cursor:not-allowed}
+.primary{background:var(--green)} .secondary{background:var(--blue)}
+.undo{background:#35465d;color:#fff}
+.reset{background:transparent;color:#ffb4b4;border:1px solid #75444b;font-size:14px;padding:12px}
+.note{color:var(--muted);font-size:13px;line-height:1.7;margin:16px 4px}
+h2{font-size:18px;margin:22px 0 10px}
+.log{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 16px;max-height:210px;overflow:auto}
+.log p{margin:7px 0;color:#dce6f2;font-size:14px}
+.empty{color:var(--muted)!important}
+footer{text-align:center;color:var(--muted);font-size:12px;margin:20px 0}
+@media(max-width:390px){.card{padding:14px}.grid{gap:9px}}
+</style>
+</head>
+<body>
+<main>
+<header>
+<h1>💪 اشتراك الجيم</h1>
+<p class="sub">سجّل حضورك وتابع رصيدك بسهولة</p>
+</header>
+
+<section class="grid" aria-label="ملخص الاشتراك">
+<div class="card"><div class="label">الحصص المتبقية</div><div class="num green" id="remaining">144</div></div>
+<div class="card"><div class="label">الدعوات المتبقية</div><div class="num blue" id="invites">7</div></div>
+<div class="card"><div class="label">الحصص المستخدمة</div><div class="num" id="used">0</div></div>
+<div class="card"><div class="label">الدعوات المستخدمة</div><div class="num" id="usedInvites">0</div></div>
+</section>
+
+<section class="card progress-card">
+<div style="display:flex;justify-content:space-between;gap:8px;align-items:center">
+<strong>تقدّم استخدام الحصص</strong><span class="label" id="percent">0%</span>
+</div>
+<div class="track"><div class="fill" id="bar"></div></div>
+</section>
+
+<section class="actions">
+<button class="primary" id="attend">✅ سجّل حضور — خصم حصة</button>
+<button class="secondary" id="invite">🎟️ استخدم دعوة — خصم دعوة</button>
+<button class="undo" id="undo" disabled>↩️ تراجع عن آخر تسجيل</button>
+<button class="reset" id="reset">إعادة ضبط الاشتراك</button>
+</section>
+
+<p class="note">بياناتك محفوظة على نفس المتصفح والجهاز تلقائيًا. لو حضرت باستخدام دعوة، اضغط «استخدم دعوة» بدل تسجيل الحضور العادي.</p>
+
+<h2>سجل الاستخدام</h2>
+<div class="log" id="log"><p class="empty">لسه مفيش تسجيلات.</p></div>
+<footer>الرصيد الابتدائي: 144 حصة + 7 دعوات</footer>
+</main>
+<script>
+const KEY='gym_tracker_v1';
+const initial={total:144,invitesTotal:7,used:0,usedInvites:0,history:[]};
+let state;
+try{state=JSON.parse(localStorage.getItem(KEY))||structuredClone(initial)}catch(e){state={...initial,history:[]}}
+function save(){localStorage.setItem(KEY,JSON.stringify(state));render()}
+function remaining(){return Math.max(0,state.total-state.used)}
+function invitesLeft(){return Math.max(0,state.invitesTotal-state.usedInvites)}
+function add(type){
+ if(type==='class' && remaining()===0){alert('خلصت الحصص المتاحة.');return}
+ if(type==='invite' && invitesLeft()===0){alert('خلصت الدعوات المتاحة.');return}
+ if(type==='class')state.used++; else state.usedInvites++;
+ state.history.unshift({type,at:new Date().toLocaleString('ar-EG')});
+ save();
+}
+function render(){
+ document.getElementById('remaining').textContent=remaining();
+ document.getElementById('invites').textContent=invitesLeft();
+ document.getElementById('used').textContent=state.used;
+ document.getElementById('usedInvites').textContent=state.usedInvites;
+ const pct=Math.round(state.used/state.total*100);
+ document.getElementById('percent').textContent=pct+'%';
+ document.getElementById('bar').style.width=pct+'%';
+ document.getElementById('attend').disabled=remaining()===0;
+ document.getElementById('invite').disabled=invitesLeft()===0;
+ document.getElementById('undo').disabled=state.history.length===0;
+ const log=document.getElementById('log');
+ log.innerHTML='';
+ if(!state.history.length){log.innerHTML='<p class="empty">لسه مفيش تسجيلات.</p>';return}
+ state.history.slice(0,50).forEach(item=>{
+  const p=document.createElement('p');
+  p.textContent=(item.type==='class'?'✅ حضور — تم خصم حصة':'🎟️ دعوة — تم خصم دعوة')+' · '+item.at;
+  log.appendChild(p);
+ });
+}
+document.getElementById('attend').addEventListener('click',()=>add('class'));
+document.getElementById('invite').addEventListener('click',()=>add('invite'));
+document.getElementById('undo').addEventListener('click',()=>{
+ const last=state.history.shift(); if(!last)return;
+ if(last.type==='class')state.used--;else state.usedInvites--;
+ save();
+});
+document.getElementById('reset').addEventListener('click',()=>{
+ if(confirm('متأكد إنك عايز تمسح كل التسجيلات وترجع الرصيد إلى 144 حصة و7 دعوات؟')){
+  state={...initial,history:[]};save();
+ }
+});
+render();
+</script>
+</body>
+</html>
